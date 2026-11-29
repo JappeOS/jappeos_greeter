@@ -231,7 +231,6 @@ class _GreeterPowerButtonState extends State<_GreeterPowerButton> {
       icon: const Icon(Icons.power_settings_new),
       onPressed: () {
         final powerService = context.read<PowerManagerService>();
-        final sessionService = context.read<SessionManagerService>();
 
         // Recheck each time the menu opens: session policy and inhibitors change.
         final capabilities = Future.wait([
@@ -287,11 +286,6 @@ class _GreeterPowerButtonState extends State<_GreeterPowerButton> {
                     else if (!results.any(_canOffer))
                       const MenuLabel(
                           child: Text('No power actions available.')),
-                    const MenuDivider(),
-                    MenuButton(
-                      onPressed: (_) => sessionService.stopSession(),
-                      child: const Text('Log Out'),
-                    ),
                   ],
                 );
               },
