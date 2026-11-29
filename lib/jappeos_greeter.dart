@@ -16,4 +16,5 @@
 
 library;
 
-export 'src/widgets/greeter.dart';
+export 'src/widgets/greeter.dart' show Greeter;
+export 'src/provider/greeter_provider.dart' show GreeterProvider;

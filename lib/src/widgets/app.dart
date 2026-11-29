@@ -43,7 +43,7 @@ class _AppState extends State<App> {
       wmKey: _wmControllerKey,
       providers: [
         ListenableProvider<DebugUiProvider>(create: (_) => DebugUiProvider()),
-        ListenableProvider<GreeterProvider>(create: (_) => GreeterProvider()),
+        ListenableProvider<GreeterProvider>(create: (_) => GreeterLoginProvider()),
       ],
       theme: _getTheme(false),
       darkTheme: _getTheme(true),
@@ -66,7 +66,9 @@ class _AppState extends State<App> {
             child: Navigator(
               onGenerateRoute: (settings) => PageRouteBuilder(
                 pageBuilder: (context, animation, secondaryAnimation)
-                    => DebugUiGate(child: Greeter())
+                    => DebugUiGate(
+                      child: Greeter(),
+                    )
               ),
             ),
           );

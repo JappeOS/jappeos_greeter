@@ -18,18 +18,34 @@ import 'package:crypt/crypt.dart';
 import 'package:jappeos_services/jappeos_services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
-import 'debug_ui_provider.dart';
+abstract class GreeterProvider extends ChangeNotifier {
+  Map<String, String> get usersList;
+  bool get isLoggingIn;
+  bool get shouldShowInitialUserCreationDialog => false;
+  Future<void> initialize(AccountManagerService service);
+  Future<void> createInitialUser(
+    AccountManagerService service,
+    String realName,
+    String password,
+  ) => throw UnimplementedError("This GreeterProvider does not support createInitialUser");
+  Future<void> login(
+    SessionManagerService service,
+    String username,
+    String password,
+  );
+}
 
-class GreeterProvider extends ChangeNotifier {
+class GreeterLoginProvider extends GreeterProvider {
   final Map<String, String> _usersMap = {};
-  Map<String, String> get usersList => Map.unmodifiable(_usersMap);
+  @override Map<String, String> get usersList => Map.unmodifiable(_usersMap);
   bool _isInitialized = false;
   bool _isLoggingIn = false;
-  bool get isLoggingIn => _isLoggingIn;
+  @override bool get isLoggingIn => _isLoggingIn;
   bool _shouldShowInitialUserCreationDialog = false;
-  bool get shouldShowInitialUserCreationDialog
+  @override bool get shouldShowInitialUserCreationDialog
       => _shouldShowInitialUserCreationDialog;
 
+  @override
   Future<void> initialize(AccountManagerService service) async {
     await _refreshUsersList(service);
     if (_usersMap.isEmpty) {
@@ -39,8 +55,8 @@ class GreeterProvider extends ChangeNotifier {
     _isInitialized = true;
   }
 
+  @override
   Future<void> createInitialUser(
-    DebugUiProvider dbg,
     AccountManagerService service,
     String realName,
     String password,
@@ -69,6 +85,7 @@ class GreeterProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   Future<void> login(
     SessionManagerService service,
     String username,
@@ -124,16 +141,17 @@ class GreeterProvider extends ChangeNotifier {
   }
 }
 
-class DummyGreeterProvider extends ChangeNotifier {
+class GreeterDummyProvider extends GreeterProvider {
   final Map<String, String> _usersMap = {};
-  Map<String, String> get usersList => Map.unmodifiable(_usersMap);
+  @override Map<String, String> get usersList => Map.unmodifiable(_usersMap);
   bool _isInitialized = false;
   bool _isLoggingIn = false;
-  bool get isLoggingIn => _isLoggingIn;
+  @override bool get isLoggingIn => _isLoggingIn;
   bool _shouldShowInitialUserCreationDialog = false;
-  bool get shouldShowInitialUserCreationDialog
+  @override bool get shouldShowInitialUserCreationDialog
       => _shouldShowInitialUserCreationDialog;
 
+  @override
   Future<void> initialize(AccountManagerService service) async {
     _shouldShowInitialUserCreationDialog = true;
     await Future.delayed(Duration.zero);
@@ -141,8 +159,8 @@ class DummyGreeterProvider extends ChangeNotifier {
     _isInitialized = true;
   }
 
+  @override
   Future<void> createInitialUser(
-    DebugUiProvider dbg,
     AccountManagerService service,
     String realName,
     String password,
@@ -158,6 +176,7 @@ class DummyGreeterProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   Future<void> login(
     SessionManagerService service,
     String username,

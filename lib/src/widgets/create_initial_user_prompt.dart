@@ -50,7 +50,6 @@ class _GreeterCreateInitialUserGateState
           builder: (_) => _GreeterCreateInitialUserPrompt(
             onCreated: (username, password) async =>
               await greeterProvider.createInitialUser(
-                context.read<DebugUiProvider>(),
                 context.read<AccountManagerService>(),
                 username,
                 password,
