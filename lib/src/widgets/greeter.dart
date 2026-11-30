@@ -21,6 +21,7 @@ import 'dart:collection';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:jappeos_services/jappeos_services.dart';
 import 'package:provider/provider.dart';
@@ -232,7 +233,7 @@ class _GreeterState extends State<Greeter> {
       focusNode: _focusNode,
       //autofocus: true,
       onKeyEvent: (node, event) {
-        if (_onUnlockMainPage()) {
+        if (event is KeyDownEvent && _onUnlockMainPage()) {
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
