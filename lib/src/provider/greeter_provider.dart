@@ -107,7 +107,12 @@ class GreeterLoginProvider extends GreeterProvider {
     notifyListeners();
 
     try {
-      await service.createSession(username, /*_cryptPassword(*/password/*)*/);
+      final session = await service
+          .createSession(username, password)
+          .timeout(const Duration(seconds: 60));
+      if (session.sessionId.isEmpty) {
+        throw StateError('Session manager returned an empty session ID');
+      }
     } finally {
       _isLoggingIn = false;
       notifyListeners();

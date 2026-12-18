@@ -14,8 +14,6 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// ignore_for_file: control_flow_in_finally
-
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
@@ -31,6 +29,7 @@ import 'package:widget_and_text_animator/widget_and_text_animator.dart';
 import '../provider/greeter_provider.dart';
 import 'create_initial_user_prompt.dart';
 import 'greeter_action_buttons.dart';
+import 'login_form.dart';
 
 class Greeter extends StatefulWidget {
   const Greeter({super.key});
@@ -59,10 +58,6 @@ class _GreeterState extends State<Greeter> {
   // User login state
   String _selectedUsername = "";
   String _selectedDisplayName = "";
-  String _passwordInput = "";
-  String? _loginError;
-  bool _isLoggingIn = false;
-
   @override
   void initState() {
     super.initState();
@@ -94,6 +89,7 @@ class _GreeterState extends State<Greeter> {
 
   void _startInactivityTimer() {
     _cancelInactivityTimer();
+    if (context.read<GreeterProvider>().isLoggingIn) return;
     _inactivityTimer = Timer(kInactivityTimeout, _returnToMainPage);
   }
 
@@ -144,29 +140,6 @@ class _GreeterState extends State<Greeter> {
     return supportedExtensions.any(lowerPath.endsWith);
   }
 
-  Future<void> _handleLogin() async {
-    if (_isLoggingIn) return;
-
-    _cancelInactivityTimer();
-    setState(() => _isLoggingIn = true);
-
-    try {
-      final sessionManager = context.read<SessionManagerService>();
-      final greeterProvider = context.read<GreeterProvider>();
-      await greeterProvider.login(sessionManager, _selectedUsername, _passwordInput);
-      _navigateToPage(GreeterPage.none);
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() => _loginError = "Incorrect password. Please try again.");
-    } finally {
-      if (!mounted) return;
-
-      setState(() => _isLoggingIn = false);
-      _startInactivityTimer();
-    }
-  }
-
   void _navigateToPage(GreeterPage page) {
     setState(() {
       _shouldAnimatePageTransition = true;
@@ -178,8 +151,6 @@ class _GreeterState extends State<Greeter> {
   void _selectUser(String username, String displayName) {
     _selectedUsername = username;
     _selectedDisplayName = displayName;
-    _passwordInput = "";
-    _loginError = null;
     _navigateToPage(GreeterPage.user);
   }
 
@@ -312,20 +283,22 @@ class _GreeterState extends State<Greeter> {
         onPopoverOpened: _cancelInactivityTimer,
         onPopoverClosed: _startInactivityTimer,
       ),
-      GreeterPage.user => _UserLoginPage(
-        displayName: _selectedDisplayName,
-        isLoggingIn: _isLoggingIn,
-        loginError: _loginError,
-        onPasswordChanged: (value) {
-          _passwordInput = value;
-          _startInactivityTimer();
-        },
-        onPasswordSubmitted: (value) {
-          _passwordInput = value;
-          _handleLogin();
-        },
+      GreeterPage.user => GreeterActionButtons(
         onPopoverOpened: _cancelInactivityTimer,
         onPopoverClosed: _startInactivityTimer,
+        child: LoginForm(
+          displayName: _selectedDisplayName,
+          onActivity: _startInactivityTimer,
+          onLogin: (password) async {
+            _cancelInactivityTimer();
+            await greeterProvider.login(
+              context.read<SessionManagerService>(),
+              _selectedUsername,
+              password,
+            );
+            if (mounted) _navigateToPage(GreeterPage.none);
+          },
+        ),
       ),
       GreeterPage.none => SizedBox.shrink(),
     };
@@ -451,116 +424,6 @@ class _UsersListPage extends StatelessWidget {
             },
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _UserLoginPage extends StatefulWidget {
-  final String displayName;
-  final bool isLoggingIn;
-  final String? loginError;
-  final ValueChanged<String> onPasswordChanged;
-  final ValueChanged<String> onPasswordSubmitted;
-  final VoidCallback onPopoverOpened;
-  final VoidCallback onPopoverClosed;
-
-  const _UserLoginPage({
-    required this.displayName,
-    required this.isLoggingIn,
-    this.loginError,
-    required this.onPasswordChanged,
-    required this.onPasswordSubmitted,
-    required this.onPopoverOpened,
-    required this.onPopoverClosed,
-  });
-
-  @override
-  State<_UserLoginPage> createState() => _UserLoginPageState();
-}
-
-class _UserLoginPageState extends State<_UserLoginPage> {
-  late TextEditingController _controller;
-  final FocusNode _focusNode = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController();
-    _focusNode.requestFocus();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    _focusNode.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scaling = theme.scaling;
-
-    return GreeterActionButtons(
-      key: const ValueKey('user-page'),
-      onPopoverOpened: widget.onPopoverOpened,
-      onPopoverClosed: widget.onPopoverClosed,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.account_circle_rounded,
-            size: 100,
-          ),
-          Gap(8 * scaling),
-          Text(widget.displayName).h3(),
-          Gap(16 * scaling),
-          SizedBox(
-            width: 250,
-            child: TextField(
-              focusNode: _focusNode,
-              controller: _controller,
-              features: !widget.isLoggingIn ? [
-                InputFeature.passwordToggle(
-                  visibility: InputFeatureVisibility.textNotEmpty,
-                  mode: PasswordPeekMode.hold,
-                ),
-                InputFeature.trailing(
-                  IconButton.text(
-                    icon: Icon(Icons.arrow_forward),
-                    onPressed: () => widget.onPasswordSubmitted(_controller.text),
-                    density: ButtonDensity.compact,
-                  ),
-                  visibility: InputFeatureVisibility.textNotEmpty,
-                ),
-              ] : [
-                InputFeature.trailing(
-                  const SizedBox.square(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
-              ],
-              hintText: "Password",
-              placeholder: const Text("Password"),
-              textAlign: TextAlign.left,
-              enabled: !widget.isLoggingIn,
-              obscureText: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              //autofocus: true,
-              filled: true,
-              onChanged: widget.onPasswordChanged,
-              onSubmitted: widget.onPasswordSubmitted,
-            ),
-          ),
-          Gap(6 * scaling),
-          Text(
-            widget.loginError ?? "",
-            style: theme.typography.small.copyWith(color: Colors.red),
-          ),
-        ],
       ),
     );
   }
