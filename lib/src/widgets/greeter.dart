@@ -29,6 +29,7 @@ import 'package:widget_and_text_animator/widget_and_text_animator.dart';
 import '../provider/greeter_provider.dart';
 import 'create_initial_user_prompt.dart';
 import 'greeter_action_buttons.dart';
+import 'greeter_wallpaper.dart';
 import 'login_form.dart';
 
 class Greeter extends StatefulWidget {
@@ -228,10 +229,7 @@ class _GreeterState extends State<Greeter> {
       fit: StackFit.expand,
       children: [
         Positioned.fill(
-          child: Image.file(
-            _backgroundImageFile!,
-            fit: BoxFit.cover,
-          ),
+          child: GreeterWallpaper(image: FileImage(_backgroundImageFile!)),
         ),
         Positioned.fill(child: content),
       ],
